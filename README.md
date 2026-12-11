@@ -1,8 +1,26 @@
-# Generic Next
+# Delta Arbitrage
 
-> Plantilla profesional Next.js para acelerar el desarrollo de aplicaciones full-stack
+> Dashboard frontend mobile first para comparar rutas de arbitraje con datos determinísticos de demostración.
 
-Una base sólida y reutilizable para proyectos Next.js, diseñada con los más altos estándares de la industria. Integra las mejores prácticas, patrones arquitectónicos escalables y componentes listos para producción.
+La interfaz incluye Resumen, Cotizaciones, Rutas, detalle de ruta, Simulador, Favoritos y alertas, y Configuración. Toda la información del mercado es simulada; no hay conexión con exchanges ni ejecución de operaciones. Las preferencias, favoritos y borradores se guardan localmente con un adaptador versionado y validado.
+
+## Inicio rápido
+
+```bash
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Abrí `http://localhost:3000`. No hace falta configurar variables de entorno ni una base de datos para recorrer el frontend.
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+El detalle de arquitectura, escenarios de demostración y validaciones está en [docs/implementacion-frontend-delta-arbitrage.md](docs/implementacion-frontend-delta-arbitrage.md).
 
 ## 🚀 Stack Tecnológico
 
@@ -79,11 +97,15 @@ clientErrorHandler(error, callback, {
 - **API Client** - Axios con interceptores centralizados
 - **Constantes Centralizadas** - Sin valores hardcodeados
 
-## 🛠️ Comandos Disponibles
+## 🛠️ Comandos de la plantilla
 
 ```bash
-# Desarrollo
-pnpm dev              # Inicia servidor en puerto 3000
+# Frontend
+pnpm dev              # Inicia Delta Arbitrage en puerto 3000
+pnpm lint             # Ejecuta ESLint
+pnpm typecheck        # Ejecuta TypeScript sin emitir archivos
+pnpm test             # Ejecuta las pruebas del servicio de evaluación
+pnpm build            # Genera el build optimizado
 
 # Base de datos
 pnpm migrate          # Crea y aplica migración
@@ -93,8 +115,6 @@ pnpm studio           # Abre Prisma Studio
 
 # Código
 pnpm format           # Formatea con Prettier
-pnpm lint             # Ejecuta ESLint
-pnpm build            # Build de producción
 ```
 
 ## 📋 Primeros Pasos
@@ -119,7 +139,9 @@ NEXT_PUBLIC_API_URL=""
 pnpm install
 ```
 
-### 3. Configurar Base de Datos
+### 3. Base de datos de la plantilla
+
+La demo de Delta Arbitrage no utiliza Prisma ni requiere una base de datos. Los comandos de base de datos siguientes pertenecen a la plantilla full-stack y no hacen falta para ejecutar estas pantallas.
 
 ```bash
 pnpm prisma generate

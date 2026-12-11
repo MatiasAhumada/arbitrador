@@ -8,6 +8,8 @@
     "build": "next build",
     "start": "next start -p 3000 -H 0.0.0.0",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit --incremental false",
+    "test": "tsx --test src/services/route-evaluation.service.test.ts",
     "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,css}\" --ignore-path .prettierignore",
     "postinstall": "prisma generate",
     "migrate": "prisma migrate dev",

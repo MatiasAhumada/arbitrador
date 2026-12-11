@@ -1,34 +1,31 @@
-import { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import type { ReactNode } from "react";
 import { Input } from "@/components/ui/input";
-import { Search01Icon } from "hugeicons-react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useReducedMotion } from "framer-motion";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-interface Column<T> {
-  key: string;
+export interface DataTableColumn<RecordType extends object> {
+  key: keyof RecordType;
   label: string;
-  render?: (item: T) => ReactNode;
-  className?: string;
+  render?: (record: RecordType) => ReactNode;
+  numeric?: boolean;
 }
-
-interface DataTableProps<T> {
+export interface DataTableProps<RecordType extends object> {
   title: string;
   subtitle?: string;
-  columns: Column<T>[];
-  data: T[];
-  keyExtractor: (item: T) => string;
+  columns: DataTableColumn<RecordType>[];
+  data: RecordType[];
+  keyExtractor: (record: RecordType) => string;
   emptyMessage?: string;
   loading?: boolean;
   searchPlaceholder?: string;
-  onSearch?: (value: string) => void;
+  onSearch?: (query: string) => void;
   actions?: ReactNode;
   totalLabel?: string;
-  onRowClick?: (item: T) => void;
-  expandedContent?: (item: T) => ReactNode;
+  onRowClick?: (record: RecordType) => void;
+  expandedContent?: (record: RecordType) => ReactNode;
 }
 
-export function DataTable<T>({
+export function DataTable<RecordType extends object>({
   title,
   subtitle,
   columns,
@@ -42,125 +39,68 @@ export function DataTable<T>({
   totalLabel,
   onRowClick,
   expandedContent,
-}: DataTableProps<T>) {
-  const shouldReduceMotion = useReducedMotion();
-
+}: DataTableProps<RecordType>) {
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="lg:ml-0">
-          <h1 className="text-2xl sm:text-3xl font-bold text-white uppercase tracking-wide">
-            {title}
-          </h1>
-          {subtitle && (
-            <p className="text-neutral-400 mt-1 text-sm sm:text-base">
-              {subtitle}
-            </p>
-          )}
+    <section className="space-y-4">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="font-heading text-2xl font-semibold sm:text-3xl">{title}</h1>
+          {subtitle ? <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p> : null}
         </div>
-        {actions && (
-          <div className="flex gap-2 sm:gap-3 w-full sm:w-auto">{actions}</div>
-        )}
-      </div>
+        {actions ? <div className="flex w-full gap-2 sm:w-auto">{actions}</div> : null}
+      </header>
+      <Card>
+        {onSearch ? (
+          <CardHeader className="border-b border-border">
+            <Input aria-label={searchPlaceholder} placeholder={searchPlaceholder} onChange={(event) => onSearch(event.currentTarget.value)} />
+          </CardHeader>
+        ) : null}
+        <CardContent className="overflow-x-auto p-0">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted hover:bg-muted">
+                {columns.map((column) => <TableHead key={String(column.key)} className={column.numeric ? "text-right" : undefined}>{column.label}</TableHead>)}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow><TableCell colSpan={columns.length} className="py-10 text-center text-muted-foreground">Cargando datos…</TableCell></TableRow>
+              ) : null}
+              {!loading && data.length === 0 ? (
+                <TableRow><TableCell colSpan={columns.length} className="py-10 text-center text-muted-foreground">{emptyMessage}</TableCell></TableRow>
+              ) : null}
+              {!loading && data.map((record) => (
+                <DataTableRecord key={keyExtractor(record)} record={record} columns={columns} onRowClick={onRowClick} expandedContent={expandedContent} />
+              ))}
+            </TableBody>
+          </Table>
+          {totalLabel ? <p className="border-t border-border px-4 py-3 text-sm text-muted-foreground">{totalLabel}</p> : null}
+        </CardContent>
+      </Card>
+    </section>
+  );
+}
 
-      <div className="border border-neutral-800 rounded-xl shadow-lg bg-neutral-950">
-        {onSearch && (
-          <div className="p-5 border-b border-neutral-800">
-            <div className="relative flex-1 w-full sm:max-w-md">
-              <Search01Icon
-                size={16}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-              />
-              <Input
-                placeholder={searchPlaceholder}
-                onChange={(e) => onSearch(e.target.value)}
-                className="pl-10 bg-neutral-900 border-neutral-800 text-white placeholder:text-neutral-400 focus:border-red-600 focus:ring-red-600 text-sm"
-              />
-            </div>
-          </div>
-        )}
-
-        <div className="p-5 overflow-visible">
-          <div className="w-full overflow-x-auto overflow-y-visible">
-            <table className="w-full min-w-[800px]">
-              <thead>
-                <tr className="border-b border-neutral-800 text-left text-xs font-semibold text-neutral-400 uppercase tracking-wider">
-                  {columns.map((column) => (
-                    <th
-                      key={column.key}
-                      className={`pb-3 font-semibold ${column.className || ""}`}
-                    >
-                      {column.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td
-                      colSpan={columns.length}
-                      className="py-8 text-center text-neutral-400 font-medium"
-                    >
-                      <div className="flex items-center justify-center gap-3">
-                        <div className="w-5 h-5 border-2 border-red-600 border-t-transparent rounded-full animate-spin" />
-                        Cargando...
-                      </div>
-                    </td>
-                  </tr>
-                ) : data.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={columns.length}
-                      className="py-8 text-center text-neutral-400 font-medium"
-                    >
-                      {emptyMessage}
-                    </td>
-                  </tr>
-                ) : (
-                  data.map((item, index) => (
-                    <>
-                      <motion.tr
-                        key={keyExtractor(item)}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{
-                          duration: 0.2,
-                          delay: shouldReduceMotion ? 0 : index * 0.03,
-                        }}
-                        onClick={() => onRowClick?.(item)}
-                        className={`border-b border-neutral-800 hover:bg-neutral-900/50 transition-colors ${
-                          onRowClick ? "cursor-pointer" : ""
-                        }`}
-                      >
-                        {columns.map((column) => (
-                          <td
-                            key={column.key}
-                            className="py-4 text-sm font-medium text-white"
-                          >
-                            {column.render
-                              ? column.render(item)
-                              : (item as any)[column.key]}
-                          </td>
-                        ))}
-                      </motion.tr>
-                      {expandedContent?.(item)}
-                    </>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {totalLabel && (
-            <div className="mt-4 pt-4 border-t border-neutral-800">
-              <p className="text-xs font-medium text-neutral-400 uppercase tracking-wider">
-                {totalLabel}
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+function DataTableRecord<RecordType extends object>({
+  record,
+  columns,
+  onRowClick,
+  expandedContent,
+}: {
+  record: RecordType;
+  columns: DataTableColumn<RecordType>[];
+  onRowClick?: (record: RecordType) => void;
+  expandedContent?: (record: RecordType) => ReactNode;
+}) {
+  return (
+    <>
+      <TableRow onClick={onRowClick ? () => onRowClick(record) : undefined} className={onRowClick ? "cursor-pointer" : undefined}>
+        {columns.map((column) => {
+          const cellValue = record[column.key];
+          return <TableCell key={String(column.key)} className={`${column.numeric ? "text-right tabular-nums" : ""}`}>{column.render ? column.render(record) : String(cellValue ?? "—")}</TableCell>;
+        })}
+      </TableRow>
+      {expandedContent ? expandedContent(record) : null}
+    </>
   );
 }

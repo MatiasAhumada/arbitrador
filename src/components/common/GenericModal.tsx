@@ -1,151 +1,49 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
+import type { ReactNode } from "react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Cancel01Icon } from "hugeicons-react";
-import { useReducedMotion } from "framer-motion";
 
-interface GenericModalProps {
+export type ModalSize = "sm" | "md" | "lg" | "xl" | "2xl" | "4xl";
+export type ModalVariant = "default";
+
+const modalSizeClasses: Record<ModalSize, string> = {
+  sm: "sm:max-w-sm",
+  md: "sm:max-w-md",
+  lg: "sm:max-w-lg",
+  xl: "sm:max-w-xl",
+  "2xl": "sm:max-w-2xl",
+  "4xl": "sm:max-w-4xl",
+};
+
+export interface GenericModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: string;
-  children: React.ReactNode;
-  footer?: React.ReactNode;
-  size?: "sm" | "md" | "lg" | "xl" | "2xl" | "4xl";
-  variant?: "default" | "dark";
+  children: ReactNode;
+  footer?: ReactNode;
+  size?: ModalSize;
+  variant?: ModalVariant;
 }
 
-const SIZE_CLASSES = {
-  sm: "max-w-sm",
-  md: "max-w-md",
-  lg: "max-w-lg",
-  xl: "max-w-xl",
-  "2xl": "max-w-2xl",
-  "4xl": "max-w-4xl",
-};
-
-export function GenericModal({
-  open,
-  onOpenChange,
-  title,
-  description,
-  children,
-  footer,
-  size = "md",
-  variant = "default",
-}: GenericModalProps) {
-  const isDark = variant === "dark";
-  const shouldReduceMotion = useReducedMotion();
-
-  const bgClass = isDark ? "bg-onyx" : "bg-neutral-950";
-  const headerBgClass = isDark ? "bg-neutral-950" : "bg-neutral-900";
-  const footerBgClass = isDark ? "bg-neutral-950" : "bg-neutral-900";
-  const contentBgClass = isDark ? "bg-onyx" : "bg-neutral-950";
-
-  const modalVariants = {
-    hidden: { opacity: 0, scale: 0.95, y: 20 },
-    visible: {
-      opacity: 1,
-      scale: 1,
-      y: 0,
-      transition: {
-        type: "spring",
-        stiffness: 300,
-        damping: 30,
-      },
-    },
-    exit: {
-      opacity: 0,
-      scale: 0.95,
-      y: 20,
-      transition: {
-        type: "spring",
-        stiffness: 300,
-        damping: 30,
-      },
-    },
-  };
-
-  const backdropVariants = {
-    hidden: { opacity: 0, backdropBlur: 0 },
-    visible: {
-      opacity: 1,
-      backdropBlur: 4,
-      transition: {
-        duration: 0.2,
-      },
-    },
-    exit: {
-      opacity: 0,
-      backdropBlur: 0,
-      transition: {
-        duration: 0.2,
-      },
-    },
-  };
-
+export function GenericModal({ open, onOpenChange, title, description, children, footer, size = "md" }: GenericModalProps) {
   return (
-    <AnimatePresence>
-      {open && (
-        <>
-          <motion.div
-            variants={shouldReduceMotion ? undefined : backdropVariants}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            onClick={() => onOpenChange(false)}
-            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm"
-          />
-          <motion.div
-            variants={shouldReduceMotion ? undefined : modalVariants}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
-          >
-            <div
-              className={`${bgClass} border border-neutral-800 rounded-xl shadow-2xl ${SIZE_CLASSES[size]} w-full max-h-[90vh] overflow-y-auto pointer-events-auto`}
-            >
-              <div
-                className={`flex items-center justify-between p-6 border-b border-neutral-800 ${headerBgClass}`}
-              >
-                <div>
-                  <h2 className="text-lg font-semibold text-white">
-                    {title}
-                  </h2>
-                  {description && (
-                    <p className="text-sm text-neutral-400 mt-1">
-                      {description}
-                    </p>
-                  )}
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => onOpenChange(false)}
-                  className="text-neutral-400 hover:text-white hover:bg-neutral-800"
-                >
-                  <Cancel01Icon size={20} />
-                </Button>
-              </div>
-              <div className={`p-6 ${contentBgClass}`}>{children}</div>
-              {footer && (
-                <div
-                  className={`flex justify-end gap-2 p-6 border-t border-neutral-800 ${footerBgClass}`}
-                >
-                  {footer}
-                </div>
-              )}
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className={modalSizeClasses[size]}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {description ? <DialogDescription>{description}</DialogDescription> : null}
+        </DialogHeader>
+        <div className="max-h-[min(65vh,38rem)] overflow-y-auto">{children}</div>
+        {footer ? <DialogFooter>{footer}</DialogFooter> : null}
+      </DialogContent>
+    </Dialog>
   );
 }
 
-interface ConfirmModalProps {
+export interface ConfirmModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
@@ -171,33 +69,24 @@ export function ConfirmModal({
   loading = false,
 }: ConfirmModalProps) {
   const handleCancel = () => {
-    onCancel?.();
+    if (onCancel) {
+      onCancel();
+    }
     onOpenChange(false);
   };
 
-  const handleConfirm = () => {
-    onConfirm();
-  };
-
   return (
-    <GenericModal
-      open={open}
-      onOpenChange={onOpenChange}
-      title={title}
-      description={description}
-      size="sm"
-      footer={
-        <>
-          <Button variant="outline" onClick={handleCancel} disabled={loading}>
-            {cancelText}
-          </Button>
-          <Button variant={variant} onClick={handleConfirm} disabled={loading}>
-            {loading ? "Procesando..." : confirmText}
-          </Button>
-        </>
-      }
-    >
-      <p className="text-sm text-neutral-400">{description}</p>
-    </GenericModal>
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{description}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel asChild><Button variant="outline" disabled={loading} onClick={handleCancel}>{cancelText}</Button></AlertDialogCancel>
+          <AlertDialogAction><Button variant={variant} disabled={loading} onClick={onConfirm}>{loading ? "Procesando…" : confirmText}</Button></AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
